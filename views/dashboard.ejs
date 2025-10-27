@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth overflow-x-hidden">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Smart Farmer</title>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Set theme on initial load
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+    <style>
+        /* Simple fade-in animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 transition-colors duration-300 overflow-x-hidden min-h-screen flex flex-col">
+
+    <div id="connection-status" class="fixed top-6 right-6 w-4 h-4 rounded-full bg-gray-400 z-50" title="Connection Status"></div>
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <!-- Welcome Header -->
+        <header class="mb-8 text-center" data-aos="fade-down">
+            <h1 class="text-4xl font-bold text-slate-900 dark:text-white">Welcome, <span class="text-sky-500"><%= username %></span></h1>
+            <p class="text-slate-500 dark:text-slate-400 mt-1">Your smart farm overview is ready.</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-x-4">
+
+            <!-- Left Column -->
+            <aside class="lg:col-span-1">
+                <!-- Controls Card -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-lg h-full flex flex-col text-center transition-colors duration-300" data-aos="fade-right">
+                    <h3 class="text-xl font-semibold mb-4 border-b border-slate-200 dark:border-slate-700 pb-3">Status & Controls</h3>
+                    
+                    <div id="light-status" class="w-full flex flex-col items-center justify-center my-6 h-48 relative overflow-hidden">
+                        <!-- Sun Icon -->
+                        <div id="sun-icon-wrapper" class="w-40 h-40 flex items-center justify-center absolute left-0 transition-transform duration-500 ease-in-out">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+     class="w-40 h-40 text-amber-400" aria-hidden="true">
+  <g stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- Core -->
+    <circle cx="12" cy="12" r="4" fill="currentColor" />
+    <!-- Cardinal rays -->
+    <line x1="12" y1="2"  x2="12" y2="4" />
+    <line x1="12" y1="20" x2="12" y2="22" />
+    <line x1="2"  y1="12" x2="4"  y2="12" />
+    <line x1="20" y1="12" x2="22" y2="12" />
+    <!-- Diagonal rays -->
+    <line x1="4.93"  y1="4.93"  x2="6.34"  y2="6.34" />
+    <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
+    <line x1="4.93"  y1="19.07" x2="6.34"  y2="17.66" />
+    <line x1="17.66" y1="6.34"  x2="19.07" y2="4.93" />
+  </g>
+</svg>
+                        </div>
+                        <!-- Moon Icon -->
+                        <div id="moon-icon-wrapper" class="w-40 h-40 flex items-center justify-center absolute left-full transition-transform duration-500 ease-in-out " style="margin-bottom: 50px;">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+     class="w-40 h-40 text-indigo-400" aria-hidden="true">
+  <path fill="currentColor" d="
+    M17 12
+    a5 5 0 1 1-8-4.33
+    a7 7 0 1 0 8 4.33
+    z" />
+</svg>
+                        </div>
+                        <p id="light-text" class="mt-2 mb-4 font-semibold text-2xl text-center"></p>
+                    </div>
+
+                    <div class="space-y-4 w-full pt-4 border-t border-slate-200 dark:border-slate-700">
+                        <div class="w-full bg-emerald-500 text-white font-bold py-3 px-6 rounded-lg">Ayam diberi makan: <span id="feed-chicken-count">0</span></div>
+                        <div class="w-full bg-sky-500 text-white font-bold py-3 px-6 rounded-lg">Sapi diberi minum: <span id="water-cow-count">0</span></div>
+                        
+                        <!-- IR Sensor & Servo Status -->
+                        <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700 text-center">
+                            <p class="text-sm text-slate-500 dark:text-slate-400">IR Sensor: <span id="ir-status" class="font-bold">Tidak Terdeteksi</span></p>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">Servo Position: <span id="servo-pos" class="font-bold">0°</span></p>
+                        </div>
+
+                        <div id="buzzer-status" class="text-center pt-2" style="display: none;">
+                            <p class="text-rose-500 dark:text-rose-400 font-semibold">Sudah Malam, Alarm Berbunyi!</p>
+                        </div>
+                        <div id="buzzer-status-day" class="text-center pt-2" style="display: none;">
+                            <p class="text-green-500 dark:text-green-400 font-semibold">Alarm Mati, Sudah Pagi!</p>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700 text-center">
+                            <p class="text-sm text-slate-500 dark:text-slate-400">Cahaya Saat Ini: <span id="cds-value" class="font-bold">...</span></p>
+                        </div>
+                </div>
+            </aside>
+
+            <!-- Right Column -->
+            <main class="lg:col-span-2 grid grid-cols-1 gap-8">
+                <!-- NTC Temperature Chart -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-lg transition-colors duration-300" data-aos="fade-left" data-aos-delay="300">
+                    <h3 class="text-xl font-semibold mb-4">NTC Temperature (°C)</h3>
+                    <div class="h-64">
+                        <canvas id="ntc-temp-chart"></canvas>
+                    </div>
+                </div>
+                <!-- Gas Chart -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-lg transition-colors duration-300" data-aos="fade-left" data-aos-delay="200">
+                    <h3 class="text-xl font-semibold mb-4">Gas Level (PPM)</h3>
+                    <div class="h-64">
+                        <canvas id="gas-chart"></canvas>
+                    </div>
+                </div>
+                 <!-- Worker Servo Log Table -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-lg transition-colors duration-300 lg:col-span-2" data-aos="fade-up">
+                    <h3 class="text-xl font-semibold mb-4">Log Aktivitas Servo oleh Worker</h3>
+                    <div class="max-h-64 overflow-y-auto">
+                        <table class="w-full text-sm text-left text-slate-500 dark:text-slate-400">
+                            <thead class="text-xs text-slate-700 uppercase bg-slate-50 dark:bg-slate-700 dark:text-slate-400">
+                                <tr>
+                                    <th scope="col" class="py-3 px-6">Waktu</th>
+                                    <th scope="col" class="py-3 px-6">Aktivitas</th>
+                                </tr>
+                            </thead>
+                            <tbody id="servo-log-table">
+                                <!-- Rows will be inserted here by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </main>
+
+        </div>
+        <footer class="text-center mt-8" data-aos="fade-up">
+            <a href="/logout" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">Logout</a>
+        </footer>
+    </div>
+
+    <!-- Notification Bar -->
+    <div id="notification-bar" class="fixed bottom-5 right-5 bg-slate-800 text-white py-3 px-5 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/main.js"></script>
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+      AOS.init();
+    </script>
+</body>
+</html>
